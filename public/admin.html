@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin · Group pre-orders</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/assets/app.css">
+<style>
+  :root { --heading-font: "Poppins", sans-serif; --primary: #222; --primary-dark: #000; --accent: #2f8a3c; }
+  .layout { display: grid; grid-template-columns: 240px 1fr; gap: 24px; margin-top: 24px; }
+  @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } }
+  .venues { list-style: none; padding: 0; margin: 0; }
+  .venues button { width: 100%; text-align: left; background: #fff; border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+  .venues button[aria-pressed="true"] { border-color: var(--ink); }
+  .venues small { display: block; color: var(--muted); }
+  textarea.code { font-family: ui-monospace, Menlo, monospace; font-size: 13px; min-height: 320px; }
+  .swatches { display: flex; gap: 8px; align-items: center; }
+  .errors { color: #9b1c20; font-size: 14px; margin: 8px 0 0; padding-left: 18px; }
+  h2.h { font-size: 20px; margin: 0 0 12px; }
+</style>
+</head>
+<body>
+<header class="hero" style="padding:18px 16px;text-align:left"><div class="wrap" style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+  <strong style="font-size:20px">Group pre-orders · Admin</strong><button class="btn btn-secondary btn-small hidden" id="logout">Lock</button></div></header>
+<main class="wrap" id="main"></main>
+<dialog class="modal" id="modal"><h3 id="modalTitle"></h3><div id="modalBody"></div><div class="actions"><button class="btn btn-secondary" id="modalCancel"></button><button class="btn btn-primary" id="modalOk"></button></div></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="/assets/admin.js"></script>
+</body>
+</html>

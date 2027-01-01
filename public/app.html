@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Group pre-order</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link id="fontLink" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Poppins:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+<header class="hero" id="hero"><p class="loading">Loading…</p></header>
+<main class="wrap" id="main"></main>
+
+<div class="bottombar" id="bottombar">
+  <div class="wrap">
+    <div class="sum" id="barSum"></div>
+    <a class="btn btn-primary" id="barBtn" href="#review" style="text-decoration:none"></a>
+  </div>
+</div>
+
+<dialog class="modal" id="modal" aria-labelledby="modalTitle">
+  <h3 id="modalTitle"></h3>
+  <div id="modalBody"></div>
+  <div class="actions">
+    <button class="btn btn-secondary" id="modalCancel"></button>
+    <button class="btn btn-primary" id="modalOk"></button>
+  </div>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div id="printArea"></div>
+<footer id="footer"></footer>
+
+<script type="module" src="/assets/app.js"></script>
+</body>
+</html>
