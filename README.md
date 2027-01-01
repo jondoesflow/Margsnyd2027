@@ -29,9 +29,9 @@ All of it happens on `/admin`, unlocked with the `ADMIN_KEY`.
 
 1. **New venue**: name, address slug (e.g. `margheritas-deal`), tagline, order email, manager email, deadline (days before the booking), allergen wording. Creating it shows the manager link once.
 2. **Branding**: main and accent colours, background, heading and body fonts (from a short approved list), logo upload. Check it with "Open public page".
-3. **Menu**: paste the menu as JSON (format below), press "Check menu", then "Send to manager for approval". It appears on the manager page with an Approve button and an "Ask for changes" box. If the manager approved by email, use "Approve on the manager's behalf". It is recorded against the name you type.
+3. **Menu**: convert the restaurant's PDF or photo into menu JSON in the Claude app with the prompt in [docs/menu-prompt.md](docs/menu-prompt.md) (10 to 20 minutes, no API cost). Paste the JSON into the menu box (format below), press "Check menu", then "Send to manager for approval". It appears on the manager page with an Approve button and an "Ask for changes" box. If the manager approved by email, use "Approve on the manager's behalf". It is recorded against the name you type.
 4. **Links**: "Make link and write the welcome email" opens a ready-written email to the manager in your own email app, with both links. Making a new manager link stops the old one working.
-5. **Test booking**: start one from the public page, order as two guests, send it, check the email arrives, then delete it from the manager page.
+5. **Test booking**: start one from the public page, order as two guests, send it, check it appears on the manager page and the ready-written email opens, then delete it from the manager page.
 
 ---
 
@@ -163,7 +163,6 @@ If automatic emails are wanted later, the cheapest route is SMTP from an existin
 
 ## Not built yet (later phases in the plan)
 
-- **AI menu import** (PDF or photo to menu JSON through the Claude API). For now, menus are pasted as JSON.
 - **Set menus** (choose one per course, price per head). Only à la carte menus for now; `kind` is ready for it.
 - The 14 UK allergens per dish, manager self-service menu edits, custom domains, payments, per-guest links.
 
