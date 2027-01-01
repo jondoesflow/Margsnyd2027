@@ -37,7 +37,8 @@ Rules:
 
 - price: a number in pounds, no £ sign (7.70, not "£7.70").
 - diet: only these codes, and only where the menu marks the dish: "v" vegetarian, "vg" vegan, "gf" gluten-free, "df" dairy-free. Leave diet out when the menu shows nothing. Don't add a code because a dish sounds suitable.
-- options: use when one dish has several prices (sizes, fillings, meat or veg versions). Each option then has its own price and the dish has no price of its own.
+- options: use when one dish has several prices (sizes, fillings, meat or veg versions). Each option then has its own price and the dish has no price of its own. If the prices have no printed labels (for example "4.20 | 5.90"), label them "Regular" and "Large" in price order and list that under the things you were unsure about.
+- If two dishes in different sections share a name, keep both names exactly as printed; the section tells them apart.
 - swap: true for paid add-ons and swaps that change another dish, such as a gluten-free base or extra toppings.
 - Leave out drinks, set menus and anything without a price, unless I ask for them.
 - Keep the sections and dishes in the order they appear on the menu.
@@ -47,6 +48,9 @@ After the JSON, list anything you were unsure about: prices you couldn't read cl
 ```
 
 ## Tips
+
+- Dietary symbols are small, and some look alike (Margherita's gluten-free and dairy-free symbols are both dark circles, marked G and D). If Claude lists a symbol as uncertain, zoom into that part of the menu, take a screenshot and ask it again with the screenshot.
+- Claude copies spelling as printed (for example "Sicillia"). Correct it on the admin page if the restaurant is happy for you to.
 
 - A clear PDF reads best. For a photo, shoot it straight on in good light, one page per photo.
 - Long menus: ask Claude to do one page or a few sections at a time, then ask it to join them into one JSON.
