@@ -6,11 +6,10 @@
 // POST   /api/manager/{slug}/bookings/{id}/lead-link   make a new organiser link (the old one stops working)
 // DELETE /api/manager/{slug}/bookings/{id}             delete a booking (e.g. a test)
 // POST   /api/manager/{slug}/menu/approve              approve the menu waiting for approval
-// POST   /api/manager/{slug}/menu/changes              ask Jon for changes to it
+// POST   /api/manager/{slug}/menu/changes              ask Jon for changes to it (shown on the admin page)
 import type { Config } from "@netlify/functions";
 import { londonToday, summarise } from "../../public/assets/core.js";
 import { bookingView, createBooking, links } from "../../lib/bookings.mts";
-import { sendEmail } from "../../lib/email.mts";
 import { deleteBooking, getBooking, getGuests, getMenu, getVenue, listKeys, publicVenue, saveBooking, setJSON } from "../../lib/store.mts";
 import { body, handle, hashKey, HttpError, json, keyFrom, keyMatches, newKey, siteUrl, str } from "../../lib/util.mts";
 
@@ -69,22 +68,14 @@ export default handle(async (req) => {
       menu.status = "changes requested";
       menu.changeRequest = { by: who, at: new Date().toISOString(), text: str(input.text, 4000) };
       await setJSON(`venues/${slug}/menus/${menu.id}.json`, menu);
-      if (process.env.ADMIN_EMAIL) {
-        await sendEmail({
-          to: process.env.ADMIN_EMAIL,
-          subject: `Menu changes requested: ${venue.name}`,
-          text: `${who} asked for changes to the ${venue.name} menu:\n\n${menu.changeRequest.text}`,
-          html: `<p><b>${venue.name}</b>: ${who} asked for changes to the menu:</p><pre style="white-space:pre-wrap">${menu.changeRequest.text.replace(/</g, "&lt;")}</pre>`
-        });
-      }
-      return json({ ok: true });
+      return json({ ok: true }); // shown as "Changes requested" on the admin page
     }
   }
 
   if (sub === "bookings") {
     if (!id && req.method === "POST") {
       const r = await createBooking(venue, await body(req), "manager", site);
-      return json({ id: r.booking.id, leadLink: r.leadLink, partyLink: r.partyLink, emailed: r.emailed }, 201);
+      return json({ id: r.booking.id, leadLink: r.leadLink, partyLink: r.partyLink }, 201);
     }
     const b = await getBooking(id || "");
     if (b.venue !== slug) throw new HttpError(404, "Booking not found.");

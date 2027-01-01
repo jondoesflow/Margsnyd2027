@@ -6,12 +6,11 @@
 // POST   /api/bookings/{id}/guests              lead or party: add a name
 // PUT    /api/bookings/{id}/guests/{guestId}    lead or party: save one guest's order
 // DELETE /api/bookings/{id}/guests/{guestId}    lead: remove a name
-// POST   /api/bookings/{id}/submit              lead: lock and email the restaurant
+// POST   /api/bookings/{id}/submit              lead: lock and mark as sent to the restaurant
 // POST   /api/bookings/{id}/reopen              lead: unlock before the deadline
 import type { Config } from "@netlify/functions";
 import { cleanItems, isDate, londonToday, pastDeadline, summarise } from "../../public/assets/core.js";
 import { bookingView, createBooking, deadlineFor, links, MAX_GUESTS, roleFor, saveGuest } from "../../lib/bookings.mts";
-import { leadCopyEmail, orderEmail, sendEmail } from "../../lib/email.mts";
 import { del, getBooking, getGuests, getJSON, getVenue, saveBooking } from "../../lib/store.mts";
 import { body, email, handle, HttpError, json, keyFrom, newId, siteUrl, str } from "../../lib/util.mts";
 
@@ -27,7 +26,7 @@ export default handle(async (req) => {
     if (input.website) throw new HttpError(400, "Bad request."); // honeypot field, hidden from people
     const venue = await getVenue(str(input.venue, 48));
     const r = await createBooking(venue, input, "lead", site);
-    return json({ id: r.booking.id, leadLink: r.leadLink, partyLink: r.partyLink, emailed: r.emailed }, 201);
+    return json({ id: r.booking.id, leadLink: r.leadLink, partyLink: r.partyLink }, 201);
   }
 
   const b = await getBooking(id);
@@ -123,17 +122,9 @@ export default handle(async (req) => {
     b.submitted = { at: b.submittedAt, total: summary.total, guests: summary.people.length };
     await saveBooking(b);
 
-    const toVenue = orderEmail(venue, b, summary, "");
-    const venueMail = await sendEmail({ to: venue.orderEmail, cc: venue.ccEmail ? [venue.ccEmail] : undefined, ...toVenue, fromName: `${venue.name} pre-orders`, replyTo: b.leadEmail || undefined });
-    let leadMail = { sent: false };
-    if (b.leadEmail) {
-      // The lead key isn't stored, so the copy links back using the key they submitted with.
-      const leadLink = links(site, b, keyFrom(req)!).leadLink!;
-      leadMail = await sendEmail({ to: b.leadEmail, ...leadCopyEmail(venue, b, summary, leadLink), fromName: venue.name, replyTo: venue.orderEmail });
-    }
-    const res: any = await bookingView(b, role, venue, site);
-    res.emailed = { venue: venueMail.sent, lead: leadMail.sent };
-    return json(res);
+    // No email service: the organiser page then opens a ready-written email to the restaurant,
+    // and the order is always on the manager page.
+    return view();
   }
 
   if (sub === "reopen" && req.method === "POST") {

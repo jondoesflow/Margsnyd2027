@@ -7,7 +7,9 @@ The journey:
 1. The **manager** sends the lead booker a booking link, or puts the public venue link on their website.
 2. The **lead booker** sets up the party and shares one party link (usually on WhatsApp).
 3. Each **guest** picks their name and chooses their own food.
-4. The lead booker checks everything and sends it. The **restaurant** gets one email with each person's order, kitchen totals per dish and the party total.
+4. The lead booker checks everything and sends it. The order appears straight away on the **restaurant's** manager page (each person's order, kitchen totals per dish, party total, printable kitchen sheet), and a ready-written copy opens in the lead booker's own email app to send to the restaurant.
+
+**Running cost: £0 beyond Netlify.** There is no email service, database or other paid account. Emails are written by the app and sent from people's own email apps (like the New Year's Day site), and the manager page is the restaurant's record of every order.
 
 The original New Year's Day 2027 site is kept as it was at `/nyd2027/`.
 
@@ -19,7 +21,7 @@ The original New Year's Day 2027 site is kept as it was at `/nyd2027/`.
 - Check and approve the menu once, on their manager page (about 15 minutes).
 - Keep two links: the private **manager link** (bookmark it) and the public **venue link** (optional, for the website).
 
-Day to day: when a group books, create a booking link on the manager page (about 30 seconds) or just send the venue link. Finished orders arrive by email, and the manager page lists every pre-order with a printable kitchen sheet.
+Day to day: when a group books, create a booking link on the manager page (about 30 seconds) or just send the venue link. The manager page lists every pre-order as it comes in, with a printable kitchen sheet. Lead bookers also email a copy of the order to the restaurant.
 
 ## What Jon does for each new restaurant (about 30 minutes)
 
@@ -28,24 +30,21 @@ All of it happens on `/admin`, unlocked with the `ADMIN_KEY`.
 1. **New venue**: name, address slug (e.g. `margheritas-deal`), tagline, order email, manager email, deadline (days before the booking), allergen wording. Creating it shows the manager link once.
 2. **Branding**: main and accent colours, background, heading and body fonts (from a short approved list), logo upload. Check it with "Open public page".
 3. **Menu**: paste the menu as JSON (format below), press "Check menu", then "Send to manager for approval". It appears on the manager page with an Approve button and an "Ask for changes" box. If the manager approved by email, use "Approve on the manager's behalf". It is recorded against the name you type.
-4. **Links**: "Make link and email it to the manager" sends the welcome email with both links. Making a new manager link stops the old one working.
+4. **Links**: "Make link and write the welcome email" opens a ready-written email to the manager in your own email app, with both links. Making a new manager link stops the old one working.
 5. **Test booking**: start one from the public page, order as two guests, send it, check the email arrives, then delete it from the manager page.
 
 ---
 
 ## Set-up (once, for the whole platform)
 
-Environment variables in Netlify (Site configuration → Environment variables):
+One environment variable in Netlify (Site configuration → Environment variables):
 
 | Variable | Required | What it is |
 |---|---|---|
 | `ADMIN_KEY` | Yes | Long random string. Unlocks `/admin`. |
-| `EMAIL_API_KEY` | For email | A [Resend](https://resend.com) API key. Without it, emails are written to the function log and links are only shown on screen. |
-| `EMAIL_FROM` | For email | Sending address on a domain verified in Resend, e.g. `orders@preorder.jondoesflow.com`. The restaurant's name is used as the sender name. |
-| `ADMIN_EMAIL` | Optional | Where "ask for changes" messages from managers go. Also used as reply-to on the manager welcome email. |
 | `SITE_URL` | Optional | Public address used in links, if different from the address the request came in on. |
 
-Netlify Blobs needs no setup or key. Verifying the sending domain in Resend (SPF and DKIM records) is a one-off job that keeps email out of spam.
+Netlify Blobs and scheduled functions need no setup, no key and no extra account.
 
 ## Run it locally
 
@@ -79,11 +78,9 @@ netlify/functions/
   manager.mts                manager page data, approve menu, booking links, delete
   admin.mts                  create and edit venues, logo, menus, manager links
   cleanup.mts                daily: delete bookings 30 days after their date
-  reminders.mts              daily: remind lead bookers 3 days and 1 day before the deadline
 lib/
   store.mts                  Netlify Blobs access and the key layout
   bookings.mts               booking creation, access roles, deadline rule
-  email.mts                  Resend sending and the email templates
   util.mts                   keys, hashing, JSON responses, input cleaning
 netlify.toml                 publish folder, URL rewrites (/v/*, /b/*, /p/*, /m/*, /admin), headers
 ```
@@ -142,16 +139,25 @@ Each booking keeps a **snapshot** of the menu it started with, so a later menu c
 - `hidden`: kept in the menu but not orderable.
 - Ids are generated from names if missing. Keep them stable between menu versions where you can.
 
-### Emails
+### Emails (no email service)
 
-| Email | To | When |
+The app never sends email itself, so there is nothing to pay for and no sending domain to set up. Where an email helps, the app opens a ready-written one in the person's own email app:
+
+| Email | From → to | When |
 |---|---|---|
-| Your pre-order is set up | Lead booker | A booking is created with an email address (organiser link + party link) |
-| Reminder | Lead booker | 3 days and 1 day before the deadline, if not sent |
-| Pre-order / AMENDED pre-order | Restaurant (+ copy address) | On send; reply-to is the lead booker |
-| Copy of your order | Lead booker | On send |
-| Your pre-order pages | Manager | When Jon presses "email it to the manager" |
-| Menu changes requested | `ADMIN_EMAIL` | Manager presses "Ask for changes" |
+| Pre-order / AMENDED pre-order | Lead booker → restaurant order email (+ copy address) | Straight after they press Send, and from a button on their page afterwards |
+| My pre-order links | Lead booker → themselves | Button after starting a pre-order |
+| Your pre-order link | Manager → lead booker | Button after creating a booking link with an email address |
+| Your pre-order pages | Jon → manager | "Make link and write the welcome email" in admin |
+
+What this means in practice:
+
+- The **manager page is the source of truth**. An order is there the moment the lead booker presses Send, whether or not they then send the email.
+- There are **no automatic deadline reminders** (these would need an email service). The organiser and party pages show the deadline and a countdown.
+- Menu change requests from the manager show as **"Changes requested"** on the admin page, with the manager's note.
+- Very large parties can make the email long. Some email apps cut long pre-written emails short, so the page also has "Copy order", and the manager page always has the full order.
+
+If automatic emails are wanted later, the cheapest route is SMTP from an existing mailbox. Sending would go in one small module, and the templates are already in `core.js` (`orderText`).
 
 ---
 
@@ -163,9 +169,9 @@ Each booking keeps a **snapshot** of the menu it started with, so a later menu c
 
 ## Before the first real booking
 
-- [ ] Set `ADMIN_KEY`, `EMAIL_API_KEY`, `EMAIL_FROM` and `ADMIN_EMAIL` in Netlify.
-- [ ] Verify the sending domain in Resend.
-- [ ] Deploy this branch to a **test site or deploy preview** and do the test booking above end to end, including real emails.
+- [ ] Set `ADMIN_KEY` in Netlify.
+- [ ] Deploy this branch to a **test site or deploy preview** and do the test booking above end to end, including the ready-written emails on a phone.
+- [ ] Tell the manager to check the manager page for new pre-orders, not only their inbox.
 - [ ] Create Margherita's venue, load the sample menu, check it against the current printed menu, send it to Zak to approve.
 - [ ] Check rate limiting is active on the team's plan.
 - [ ] Update the privacy wording if needed: the form already tells lead bookers their details are deleted 30 days after the booking.

@@ -6,10 +6,9 @@
 // PUT  /api/admin/venues/{slug}                   update settings and branding
 // PUT  /api/admin/venues/{slug}/logo              upload logo (raw image body)
 // POST /api/admin/venues/{slug}/menu              save a menu and send it for approval (or approve on the manager's behalf)
-// POST /api/admin/venues/{slug}/manager-link      make a new manager link (old one stops working); optionally email it
+// POST /api/admin/venues/{slug}/manager-link      make a new manager link (old one stops working)
 import type { Config } from "@netlify/functions";
 import { BODY_FONTS, HEADING_FONTS, normaliseMenu, slugify, validateMenu } from "../../public/assets/core.js";
-import { managerLinkEmail, sendEmail } from "../../lib/email.mts";
 import { getJSON, getMenu, getVenue, listDirs, setJSON, store } from "../../lib/store.mts";
 import { adminCheck, body, email, handle, hashKey, HttpError, json, newId, newKey, siteUrl, str } from "../../lib/util.mts";
 
@@ -124,18 +123,12 @@ export default handle(async (req) => {
   }
 
   if (sub === "manager-link" && req.method === "POST") {
-    const input = await body(req);
     const managerKey = newKey();
     v.managerKeyHash = hashKey(managerKey);
     await save();
     const managerLink = `${site}/m/${slug}?k=${managerKey}`;
     const venueLink = `${site}/v/${slug}`;
-    let emailed = false;
-    if (input.sendEmail) {
-      if (!v.managerEmail) throw new HttpError(400, "Add the manager's email address first.");
-      emailed = (await sendEmail({ to: v.managerEmail, ...managerLinkEmail(v, managerLink, venueLink), fromName: "Group pre-orders", replyTo: process.env.ADMIN_EMAIL })).sent;
-    }
-    return json({ managerLink, venueLink, emailed });
+    return json({ managerLink, venueLink, managerEmail: v.managerEmail || "" });
   }
 
   throw new HttpError(404, "Not found.");

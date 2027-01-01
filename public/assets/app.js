@@ -74,6 +74,22 @@ document.addEventListener("click", (e) => {
   if (b) copy(b.dataset.copy, "Link copied");
 });
 
+// Opens the person's own email app with a ready-written email. No email service, so no cost.
+function mailtoHref(to, subject, body, cc) {
+  const q = ["subject=" + encodeURIComponent(subject), "body=" + encodeURIComponent(body)];
+  if (cc) q.unshift("cc=" + encodeURIComponent(cc));
+  return "mailto:" + encodeURIComponent(to || "").replace(/%40/g, "@") + "?" + q.join("&");
+}
+
+function orderEmailFor(data) {
+  const b = data.booking;
+  const s = summarise(data.guests, b.menu);
+  return {
+    href: mailtoHref(data.venue.orderEmail, (b.amended ? "AMENDED pre-order: " : "Pre-order: ") + b.partyName + ", " + when(b).replace(" · ", ", "), orderText(b, s), data.venue.ccEmail),
+    label: "Email the order to " + data.venue.name
+  };
+}
+
 function fail(message) {
   $("hero").innerHTML = `<p class="wordmark" style="font-size:36px">Sorry</p>`;
   $("main").innerHTML = `<div class="banner bad" style="margin-top:30px">${esc(message)}</div>`;
@@ -310,7 +326,7 @@ async function venueScreen(slug) {
           <label class="field">Time<input type="time" name="time" step="900"></label>
           <label class="field full">Party name<span class="hint">For example “Sarah’s 40th” or “Smith family lunch”</span><input type="text" name="partyName" maxlength="80"></label>
           <label class="field">Your name<input type="text" name="leadName" autocomplete="name" required maxlength="80"></label>
-          <label class="field">Your email<span class="hint">We’ll send your links here</span><input type="email" name="leadEmail" autocomplete="email" required></label>
+          <label class="field">Your email<span class="hint">So the restaurant can contact you</span><input type="email" name="leadEmail" autocomplete="email" required></label>
           <label class="field">Your phone (optional)<input type="tel" name="leadPhone" autocomplete="tel" maxlength="30"></label>
           <label class="field full">Guest names (optional)<span class="hint">One per line. Guests can also add their own name.</span><textarea name="guestNames" rows="4"></textarea></label>
           <label class="field full">Anything the restaurant should know (optional)<textarea name="notes" rows="2" maxlength="500"></textarea></label>
@@ -334,9 +350,10 @@ async function venueScreen(slug) {
       $("startStep").innerHTML = `<h2 class="step-title"><span class="step-num">✓</span> You’re all set</h2>
         <div class="card"><h3>1. Share the party link with your guests</h3><p class="muted" style="margin:0">Everyone uses it to choose their own food.</p>
           ${linkBox(r.partyLink, `Please choose your food for ${data.partyName || "our booking"} at ${venue.name}:`)}</div>
-        <div class="card"><h3>2. Keep your organiser link</h3><p class="muted" style="margin:0">It’s private to you. Use it to check progress and send the order. ${r.emailed ? "We’ve emailed both links to you." : "<b>Copy it now</b> or bookmark the page it opens."}</p>
+        <div class="card"><h3>2. Keep your organiser link</h3><p class="muted" style="margin:0">It’s private to you. Use it to check progress and send the order. <b>Save it now</b>: email it to yourself, or bookmark the page it opens.</p>
           <div class="linkbox"><input type="text" readonly value="${esc(r.leadLink)}" onclick="this.select()"><button class="btn btn-secondary btn-small" data-copy="${esc(r.leadLink)}">Copy link</button></div>
-          <div class="actions"><a class="btn btn-primary" href="${esc(r.leadLink)}">Open my organiser page</a></div></div>`;
+          <div class="actions"><a class="btn btn-primary" href="${esc(r.leadLink)}">Open my organiser page</a>
+            <a class="btn btn-secondary" href="${esc(mailtoHref(data.leadEmail, "My pre-order links: " + venue.name, "My private organiser link (keep this to myself):\n" + r.leadLink + "\n\nParty link to share with guests:\n" + r.partyLink))}">Email the links to me</a></div></div>`;
       $("startStep").scrollIntoView({ behavior: "smooth" });
     } catch (err) {
       toast(err.message, true);
@@ -385,9 +402,10 @@ async function leadScreen(id) {
       `<details style="margin-top:12px"><summary>Kitchen totals (what the restaurant sees)</summary>${kitchenHTML(s)}</details>` +
       (open()
         ? `<div class="actions"><button class="btn btn-primary" id="submitBtn">Send pre-order to ${esc(data.venue.name)}</button><button class="btn btn-secondary" id="copyBtn">Copy order</button></div>
-           <p class="muted small">Once sent, your guests can’t make changes. You can reopen it until ${esc(formatDate(b.deadline))} if something changes.</p>`
+           <p class="muted small">Sending saves the order for ${esc(data.venue.name)} and then opens a ready-written email in your email app. Once sent, your guests can’t make changes. You can reopen it until ${esc(formatDate(b.deadline))} if something changes.</p>`
         : `<div class="banner ok"><b>Sent to ${esc(data.venue.name)}.</b> ${b.amended ? "This was an amended order. " : ""}${daysBetween(data.today, b.deadline) >= 0 ? "Need to change something? You can reopen it until " + esc(formatDate(b.deadline)) + "." : "The deadline has passed, so please contact the restaurant for any changes."}</div>
-           <div class="actions">${daysBetween(data.today, b.deadline) >= 0 ? '<button class="btn btn-secondary" id="reopenBtn">Reopen for changes</button>' : ""}<button class="btn btn-secondary" id="copyBtn">Copy order</button></div>`);
+           <div class="actions"><a class="btn btn-primary" href="${esc(orderEmailFor(data).href)}">${esc(orderEmailFor(data).label)}</a>${daysBetween(data.today, b.deadline) >= 0 ? '<button class="btn btn-secondary" id="reopenBtn">Reopen for changes</button>' : ""}<button class="btn btn-secondary" id="copyBtn">Copy order</button></div>
+           <p class="muted small">${esc(data.venue.name)} can already see your order on their system. The email gives them a copy in their inbox too: it opens in your own email app, so just press send. If nothing opens, use “Copy order” and paste it into an email to ${esc(data.venue.orderEmail)}.</p>`);
     bar(`<b>${money(s.total)}</b><br>${s.doneCount}/${s.people.length} finished · ${esc(b.partyName)}`, open() ? "Check & send" : "See order", "#review");
   }
 
@@ -460,8 +478,9 @@ async function leadScreen(id) {
         try {
           const r = await api("POST", `/api/bookings/${id}/submit`);
           data = r; renderAll();
-          toast(r.emailed && r.emailed.venue ? "Sent to " + data.venue.name : "Saved as sent. The restaurant can see it on their manager page.");
+          toast("Sent to " + data.venue.name + ". Now press send in your email app.");
           $("review").scrollIntoView({ behavior: "smooth" });
+          window.location.href = orderEmailFor(data).href;
         } catch (err) { toast(err.message, true); e.target.disabled = false; e.target.textContent = "Send pre-order to " + data.venue.name; }
       };
       let body = "";
@@ -587,7 +606,7 @@ async function managerScreen(slug) {
           </form>`}</div></section>` : ""}
       ${!v.live && !pm ? `<div class="banner warn">Your menu hasn’t been set up yet, so pre-orders can’t start.</div>` : ""}
       ${v.live ? `<section class="step"><h2 class="step-title"><span class="step-num">1</span> Send a lead booker their link</h2>
-        <form class="card" id="newBooking"><p style="margin-top:0" class="muted">When a group books, fill this in and send them the organiser link. If you add their email, we’ll send it for you.</p>
+        <form class="card" id="newBooking"><p style="margin-top:0" class="muted">When a group books, fill this in and send them the organiser link. Add their email to get a ready-written email to send from your own email app.</p>
           <div class="form">
             <label class="field">Lead booker’s name<input type="text" name="leadName" required maxlength="80"></label>
             <label class="field">Their email (optional)<input type="email" name="leadEmail"></label>
@@ -697,7 +716,7 @@ async function managerScreen(slug) {
         const r = await api("POST", `/api/manager/${slug}/bookings`, f);
         const party = f.partyName || f.leadName + "’s party";
         $("newResult").innerHTML = `<div class="card" style="margin-top:14px"><h3>Links for ${esc(party)}</h3>
-          <p style="margin:0">${r.emailed ? `We’ve emailed these to ${esc(f.leadEmail)}. You can also send them yourself:` : "Send the organiser link to the lead booker:"}</p>
+          <p style="margin:0">Send the organiser link to the lead booker by email, WhatsApp or text:</p>
           <p style="margin:12px 0 0"><b>Organiser link</b> (for ${esc(f.leadName)} only)</p>${linkBox(r.leadLink, `Here’s your link to organise your party’s pre-order at ${data.venue.name}:`, f.leadEmail ? ` <a class="btn btn-secondary btn-small" href="mailto:${esc(f.leadEmail)}?subject=${encodeURIComponent("Your pre-order at " + data.venue.name)}&body=${encodeURIComponent("Hi " + f.leadName + ",\n\nHere's your link to organise your party's pre-order:\n" + r.leadLink + "\n\nIt has a party link you can share with your guests.")}">Email</a>` : "")}
           <p style="margin:12px 0 0"><b>Party link</b> (the organiser shares this with guests)</p>${linkBox(r.partyLink, `Please choose your food for ${party} at ${data.venue.name}:`)}</div>`;
         e.target.reset();

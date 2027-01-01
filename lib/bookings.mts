@@ -1,5 +1,4 @@
 import { addDays, isDate, londonToday, summarise } from "../public/assets/core.js";
-import { leadWelcomeEmail, sendEmail } from "./email.mts";
 import { getGuests, getMenu, publicBooking, publicVenue, saveBooking, setJSON } from "./store.mts";
 import { email, hashKey, HttpError, keyMatches, newId, newKey, str } from "./util.mts";
 
@@ -29,7 +28,7 @@ export function readBookingInput(input: any, { requireEmail }: { requireEmail: b
   const leadName = str(input.leadName, 80);
   if (!leadName) throw new HttpError(400, "Please give the lead booker's name.");
   const leadEmail = email(input.leadEmail);
-  if (requireEmail && !leadEmail) throw new HttpError(400, "Please give your email address so we can send you your links.");
+  if (requireEmail && !leadEmail) throw new HttpError(400, "Please give your email address so the restaurant can contact you.");
   return {
     date,
     time,
@@ -74,13 +73,7 @@ export async function createBooking(venue: any, input: any, createdBy: "lead" | 
   const unique = all.filter((n, i) => all.findIndex((m) => m.toLowerCase() === n.toLowerCase()) === i).slice(0, MAX_GUESTS);
   await Promise.all(unique.map((name, i) => saveGuest(b.id, { id: newId(6), name, items: {}, notes: "", done: false, order: i, createdAt: new Date().toISOString() })));
 
-  const l = links(site, b, leadKey);
-  let emailed = false;
-  if (b.leadEmail) {
-    const m = leadWelcomeEmail(venue, b, l.leadLink!, l.partyLink);
-    emailed = (await sendEmail({ to: b.leadEmail, ...m, fromName: venue.name, replyTo: venue.orderEmail })).sent;
-  }
-  return { booking: b, leadKey, ...l, emailed };
+  return { booking: b, leadKey, ...links(site, b, leadKey) };
 }
 
 export async function saveGuest(bookingId: string, g: any) {
@@ -108,5 +101,7 @@ export async function bookingView(b: any, role: "lead" | "party" | "manager", ve
   };
   delete view.booking.partyKey;
   if (role === "lead" || role === "manager") view.partyLink = links(site, b).partyLink;
+  // The organiser emails the order from their own email app, so they need the restaurant's address.
+  if (role === "lead") view.venue = { ...view.venue, orderEmail: venue.orderEmail, ccEmail: venue.ccEmail || "" };
   return view;
 }

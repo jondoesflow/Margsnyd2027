@@ -157,13 +157,32 @@ function renderPanel() {
       <p style="margin:0"><b>Public venue link</b> (website and booking emails)</p>
       <div class="linkbox"><input type="text" readonly value="${esc(venueLink)}"><button class="btn btn-secondary btn-small" data-copy="${esc(venueLink)}">Copy</button></div>
       <p style="margin:16px 0 0"><b>Manager link</b>. Only its fingerprint is stored, so making a new one replaces the old one.</p>
-      <div class="actions" style="margin-top:8px"><button class="btn btn-secondary" id="mgrLink">Make new manager link</button><button class="btn btn-primary" id="mgrEmail" ${v.managerEmail ? "" : "disabled title='Add a manager email first'"}>Make link and email it to the manager</button></div>
+      <div class="actions" style="margin-top:8px"><button class="btn btn-secondary" id="mgrLink">Make new manager link</button><button class="btn btn-primary" id="mgrEmail" ${v.managerEmail ? "" : "disabled title='Add a manager email first'"}>Make link and write the welcome email</button></div>
       <div id="mgrOut"></div>
     </div>`;
   bindSettings(v.slug);
   bindMenu(v.slug);
   $("mgrLink").onclick = () => managerLink(v.slug, false);
   $("mgrEmail").onclick = () => managerLink(v.slug, true);
+}
+
+// Ready-written welcome email for the manager, opened in Jon's own email app (no email service needed).
+function welcomeMailto(v, r) {
+  const body = `Hi,
+
+Your group pre-order pages for ${v.name} are ready.
+
+Your private manager page (bookmark it and don't share it):
+${r.managerLink}
+
+Use it to check and approve your menu, create booking links for lead bookers, and see and print every pre-order.
+
+Public link for your website or booking emails, so lead bookers can start a pre-order themselves:
+${r.venueLink}
+
+Thanks,
+Jon`;
+  return "mailto:" + r.managerEmail + "?subject=" + encodeURIComponent("Your pre-order pages for " + v.name) + "&body=" + encodeURIComponent(body);
 }
 
 function showManagerLink(link, note) {
@@ -173,8 +192,9 @@ function showManagerLink(link, note) {
 async function managerLink(slug, sendEmail) {
   modal({ title: "Make a new manager link?", body: "<p>The manager’s current link will stop working.</p>", ok: "Make link", onOk: async () => {
     try {
-      const r = await api("POST", `/api/admin/venues/${slug}/manager-link`, { sendEmail });
-      showManagerLink(r.managerLink, sendEmail ? (r.emailed ? "Emailed to the manager." : "Email is not set up, so it wasn’t sent. Send this link yourself:") : "New manager link:");
+      const r = await api("POST", `/api/admin/venues/${slug}/manager-link`, {});
+      showManagerLink(r.managerLink, "New manager link:");
+      if (sendEmail) window.location.href = welcomeMailto(current.venue, r);
     } catch (e) { toast(e.message, true); }
   } });
 }
