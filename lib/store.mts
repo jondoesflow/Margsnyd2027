@@ -31,11 +31,6 @@ export async function listKeys(prefix: string): Promise<string[]> {
   return blobs.map((b) => b.key);
 }
 
-export async function listDirs(prefix: string): Promise<string[]> {
-  const { directories } = await store().list({ prefix, directories: true });
-  return directories;
-}
-
 // ---------- Venues ----------
 
 export async function getVenue(slug: string) {

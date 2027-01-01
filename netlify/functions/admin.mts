@@ -9,7 +9,7 @@
 // POST /api/admin/venues/{slug}/manager-link      make a new manager link (old one stops working)
 import type { Config } from "@netlify/functions";
 import { BODY_FONTS, HEADING_FONTS, normaliseMenu, slugify, validateMenu } from "../../public/assets/core.js";
-import { getJSON, getMenu, getVenue, listDirs, setJSON, store } from "../../lib/store.mts";
+import { getJSON, getMenu, getVenue, listKeys, setJSON, store } from "../../lib/store.mts";
 import { adminCheck, body, email, handle, hashKey, HttpError, json, newId, newKey, siteUrl, str } from "../../lib/util.mts";
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -49,8 +49,9 @@ export default handle(async (req) => {
 
   if (!slug) {
     if (req.method === "GET") {
-      const dirs = await listDirs("venues/");
-      const venues = (await Promise.all(dirs.map((d) => getJSON<any>(`${d}/config.json`)))).filter(Boolean).map(adminVenue);
+      // List the config files directly: folder listings differ between the local emulator and live Blobs.
+      const keys = (await listKeys("venues/")).filter((k) => /^venues\/[a-z0-9-]+\/config\.json$/.test(k));
+      const venues = (await Promise.all(keys.map((k) => getJSON<any>(k)))).filter(Boolean).map(adminVenue);
       return json({ venues: venues.sort((a, b) => a.name.localeCompare(b.name)) });
     }
     if (req.method === "POST") {
