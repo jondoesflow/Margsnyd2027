@@ -2,6 +2,17 @@
 
 One Netlify site serves every restaurant. A restaurant is data (a settings file and a menu in Netlify Blobs), not a new site, so adding one needs no code change and no deploy.
 
+## Live site
+
+| What | Address |
+|---|---|
+| Platform (home page) | https://group-preorder-pilot.netlify.app |
+| Jon's admin page | https://group-preorder-pilot.netlify.app/admin |
+| Margherita's public page | https://group-preorder-pilot.netlify.app/v/margheritas-deal |
+| New Year's Day 2027 site | https://group-preorder-pilot.netlify.app/nyd2027/ (it used to be at margs-nyd-2027.netlify.app) |
+
+It's the `group-preorder-pilot` project in Netlify. The project isn't connected to GitHub, so pushing to `main` doesn't deploy it: each deploy is uploaded from `main` by hand. Manager links are private and aren't listed here.
+
 The journey:
 
 1. The **manager** sends the lead booker a booking link, or puts the public venue link on their website.
@@ -169,7 +180,7 @@ If automatic emails are wanted later, the cheapest route is SMTP from an existin
 ## Before the first real booking
 
 - [ ] Set `ADMIN_KEY` in Netlify.
-- [ ] Deploy this branch to a **test site or deploy preview** and do the test booking above end to end, including the ready-written emails on a phone.
+- [ ] Deploy `main` to the `group-preorder-pilot` project and do the test booking above end to end on the live site, including the ready-written emails on a phone.
 - [ ] Tell the manager to check the manager page for new pre-orders, not only their inbox.
 - [ ] Create Margherita's venue, load the sample menu, check it against the current printed menu, send it to Zak to approve.
 - [ ] Check rate limiting is active on the team's plan.
